@@ -237,6 +237,10 @@ function onResizeOLD() {
 //*********************************************************************************************************************
 //*********************************************************************************************************************
 async function SetupGFX(){
+    console.log('Setting up GFX...');
+    console.log('PIXI available:', typeof PIXI);
+    console.log('PIXI.Application available:', typeof PIXI.Application);
+    
     // 1. Create a PixiJS Application
     //PIXIApp = new PIXI.Application();
     //await PIXIApp.init({ background: "#1099bb", resizeTo: window });
@@ -247,24 +251,52 @@ async function SetupGFX(){
     window.addEventListener('resize', onResize);
 //    window.addEventListener('resize', onResize);
 
-    PIXIApp = new PIXI.Application();
-    await PIXIApp.init({
-        preference: 'webgl', // Use WebGL for better performance and quality
-        width: ViewW ,//window.innerWidth,
-        height: ViewH,//window.innerHeight,
-        backgroundColor: 0x000000,
-        antialias: true, // Enhanced anti-aliasing for smooth edges
-        powerPreference: 'high-performance', // Use dedicated GPU if available
-        resizeTo: window, // Auto-resize target
-        resolution: window.devicePixelRatio || 1, // Support high-DPI displays
-        autoDensity: true, // Automatically adjust for device pixel ratio
-        clearBeforeRender: true, // Clear canvas before each frame
-        preserveDrawingBuffer: false // Better performance
-    });
+    console.log('Initializing PIXI Application...');
+    try {
+        PIXIApp = new PIXI.Application();
+        await PIXIApp.init({
+            preference: 'webgl', // Use WebGL for better performance and quality
+            width: ViewW ,//window.innerWidth,
+            height: ViewH,//window.innerHeight,
+            backgroundColor: 0x000000,
+            antialias: true, // Enhanced anti-aliasing for smooth edges
+            powerPreference: 'high-performance', // Use dedicated GPU if available
+            resizeTo: window, // Auto-resize target
+            resolution: window.devicePixelRatio || 1, // Support high-DPI displays
+            autoDensity: true, // Automatically adjust for device pixel ratio
+            clearBeforeRender: true, // Clear canvas before each frame
+            preserveDrawingBuffer: false // Better performance
+        });
+        console.log('PIXI Application initialized successfully');
+    } catch (error) {
+        console.error('Failed to initialize PIXI Application:', error);
+        // Try fallback initialization
+        try {
+            PIXIApp = new PIXI.Application({
+                width: ViewW,
+                height: ViewH,
+                backgroundColor: 0x000000,
+                antialias: true
+            });
+            console.log('PIXI Application initialized with fallback method');
+        } catch (fallbackError) {
+            console.error('Fallback PIXI initialization also failed:', fallbackError);
+            throw fallbackError;
+        }
+    }
 
-    console.log(PIXIApp.renderer )
+    console.log('PIXI Renderer:', PIXIApp.renderer);
     //document.body.appendChild(PIXIApp.canvas);
     document.getElementById("pixi-container").appendChild(PIXIApp.canvas);
+    
+    // Add a test sprite to verify rendering is working
+    const testSprite = new PIXI.Sprite(PIXI.Texture.WHITE);
+    testSprite.tint = 0xFF0000; // Red color
+    testSprite.width = 50;
+    testSprite.height = 50;
+    testSprite.position.set(100, 100);
+    PIXICam.addChild(testSprite);
+    console.log('Test sprite added to verify rendering');
 
 
 // create viewport
@@ -567,6 +599,11 @@ class SnakeView {
 		this.segmentPool = [];
 		this.smoothPoints = []; // Cache for smoothed points
 		this.lastUpdateTime = 0;
+		this.trailPoints = []; // For advanced trail effects
+		this.particleSystem = null; // For particle effects
+		
+		// Create advanced trail effect
+		this.createTrailEffect();
 		
 		this.container.addChild(this.rope);
 		this.container.addChild(this.head);
@@ -597,8 +634,8 @@ class SnakeView {
 		}
 		return L;
 	}
-	// Enhanced smoothing algorithm for Roblox-like appearance
-	smoothPoints(points, iterations = 2) {
+	// Advanced smoothing algorithm with adaptive quality
+	smoothPoints(points, iterations = 3) {
 		if (points.length < 3) return points;
 		let smoothed = [...points];
 		
@@ -611,10 +648,17 @@ class SnakeView {
 				const curr = smoothed[i];
 				const next = smoothed[i + 1];
 				
-				// Apply smoothing with weighted average
-				const smoothFactor = 0.25; // Adjust for more/less smoothing
-				const x = curr.x + smoothFactor * (prev.x + next.x - 2 * curr.x);
-				const y = curr.y + smoothFactor * (prev.y + next.y - 2 * curr.y);
+				// Adaptive smoothing based on curvature
+				const dx1 = curr.x - prev.x;
+				const dy1 = curr.y - prev.y;
+				const dx2 = next.x - curr.x;
+				const dy2 = next.y - curr.y;
+				const curvature = Math.abs(dx1 * dy2 - dy1 * dx2);
+				
+				// Higher curvature = more smoothing
+				const adaptiveFactor = Math.min(0.4, 0.15 + (curvature / 1000));
+				const x = curr.x + adaptiveFactor * (prev.x + next.x - 2 * curr.x);
+				const y = curr.y + adaptiveFactor * (prev.y + next.y - 2 * curr.y);
 				newPoints.push({x, y});
 			}
 			
@@ -623,6 +667,44 @@ class SnakeView {
 		}
 		
 		return smoothed;
+	}
+
+	// Create advanced trail effect for Roblox-like appearance
+	createTrailEffect() {
+		this.trailGraphics = new PIXI.Graphics();
+		this.trailGraphics.zIndex = 400; // Behind snake, above background
+		this.container.addChild(this.trailGraphics);
+	}
+
+	// Update trail effect
+	updateTrail(headPos, radius) {
+		// Add current position to trail
+		this.trailPoints.push({
+			x: headPos.x,
+			y: headPos.y,
+			radius: radius,
+			alpha: 1.0,
+			time: Date.now()
+		});
+
+		// Limit trail length
+		if (this.trailPoints.length > 20) {
+			this.trailPoints.shift();
+		}
+
+		// Update trail graphics
+		this.trailGraphics.clear();
+		for (let i = 0; i < this.trailPoints.length; i++) {
+			const point = this.trailPoints[i];
+			const age = (Date.now() - point.time) / 1000; // Age in seconds
+			const alpha = Math.max(0, 1 - (age * 2)); // Fade over 0.5 seconds
+			
+			if (alpha > 0) {
+				this.trailGraphics.beginFill(0xFFFFFF, alpha * 0.3);
+				this.trailGraphics.drawCircle(point.x, point.y, point.radius * 0.8);
+				this.trailGraphics.endFill();
+			}
+		}
 	}
 
 	resampleByLength(points, spacing) {
@@ -690,11 +772,14 @@ class SnakeView {
 			this.rope.points.push(new PIXI.Point(p.x, p.y));
 		}
 		
-		// Enhanced head positioning with smooth scaling
+		// Enhanced head positioning with smooth scaling and trail
 		const headU = ordered[0];
 		this.head.position.set(headU[1], headU[2]);
 		this.head.rotation = headU[8];
 		this.head.scale.set(radius / 16); // Scale head based on radius
+		
+		// Update trail effect
+		this.updateTrail({x: headU[1], y: headU[2]}, radius);
 		
 		// Enhanced eye positioning with better offset calculation
 		const eyeOff = Math.max(4, Math.floor(radius*0.4));

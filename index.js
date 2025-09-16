@@ -66,8 +66,11 @@ async function Init(){
 
     if(MyWorld){
 
+        // Serve static files from client directory
+        app.use(express.static('client'));
+        
         app.get('/', (req, res) => {
-            res.send('Game Server!');
+            res.sendFile(__dirname + '/client/index.html');
         });
 
         //Start Time and Player Manager if world is good

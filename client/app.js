@@ -403,6 +403,7 @@ function onUpdate(pid, x, y, d){
         if (groups.hasOwnProperty(headId)) {
             const units = groups[headId];
             if(!snakeViews[headId]){
+                console.log('Creating new SnakeView for headId:', headId);
                 snakeViews[headId] = new SnakeView(PIXICam, {
                     bodyStrip: tex_body_strip || texture4,
                     segment: tex_segment || texture4,
@@ -461,9 +462,18 @@ function onUpdate(pid, x, y, d){
 //*********************************************************************************************************************
 //*********************************************************************************************************************
 async function GameStart(){
-    await GFXLoadAssets();
-    await SetupGFX();
-    SetupWS();
+    console.log('Starting game...');
+    try {
+        console.log('Loading GFX assets...');
+        await GFXLoadAssets();
+        console.log('Setting up GFX...');
+        await SetupGFX();
+        console.log('Setting up WebSocket...');
+        SetupWS();
+        console.log('Game started successfully!');
+    } catch (error) {
+        console.error('Error starting game:', error);
+    }
 }
 //*********************************************************************************************************************
 //*********************************************************************************************************************

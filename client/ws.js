@@ -157,7 +157,7 @@ function SetupWS() {
         //HOST = "wss://game.iceturtlestudios.com/ws/";//over HTTPS
     //}
 
-    console.log(HOST)
+    console.log('Connecting to WebSocket at:', HOST)
     socket = new WebSocket(HOST);
     socket.binaryType = "arraybuffer";
 
@@ -167,6 +167,7 @@ function SetupWS() {
     }, 1000); // Send a ping every few seconds
 
     socket.onopen = (event) => {
+        console.log('WebSocket connected successfully!');
         //messagesDiv.innerHTML += '<p>Connected to WebSocket server.</p>';
     };
 
@@ -223,10 +224,12 @@ function SetupWS() {
     };
 
     socket.onclose = (event) => {
+        console.log('WebSocket disconnected:', event.code, event.reason);
         //messagesDiv.innerHTML += '<p>Disconnected from WebSocket server.</p>';
     };
 
     socket.onerror = (error) => {
+        console.error('WebSocket error:', error);
         //messagesDiv.innerHTML += `<p style="color: red;">WebSocket Error: ${error}</p>`;
     };
 
