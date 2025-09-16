@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IO Game</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <!--<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.88.2/phaser.min.js"></script>-->
+    <script src="./js/bundle.js"></script><!-- PIXI and Viewport Bundle 8.x -->
+    <script src="./js/msgpack.min.js"></script>
+    <script src="./old/snake.js"></script>
+    <script src="./old/food.js"></script>
+    <script src="./old/background.js"></script>
+
+    <script src="gfx.js"></script>
+    <script src="ws.js"></script>
+    <script src="app.js"></script>
+
+    <link rel="icon" href="favicon.png">
+
+    <link rel="stylesheet" href="./style.css">
+
+    <style>
+        body { margin: 0; overflow: hidden; } /* Remove default margins and hide scrollbars */
+    </style>
+</head>
+<body>
+<div id="startup" style="padding: 20px;">
+    <button id="bstart">Start</button>
+    <input type="text" id="fname" name="fname"><br><br>
+    <canvas id="gameCanvas" width="1024" height="1024"></canvas>
+</div>
+<div id="app">
+    <div id="pixi-container"></div>
+</div>
+<!--<p id="info">...</p>-->
+</body>
+</html>
